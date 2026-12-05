@@ -1,20 +1,22 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 project(cutefishstyle)
 
 set(TARGET cutefishstyle)
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(ECM REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${ECM_KDE_MODULE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
-set(QT Core Gui Widgets DBus X11Extras)
-find_package(Qt5 REQUIRED ${QT})
-find_package(PkgConfig REQUIRED)
-find_package(KF5 REQUIRED WindowSystem)
+set(QT_MAJOR_VERSION 6)
+include(KDEInstallDirs6)
 
-include(ECMQueryQmake)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
+find_package(KF6 REQUIRED COMPONENTS WindowSystem)
 
 set (SRCS
     blurhelper.cpp
@@ -35,15 +37,12 @@ set (SRCS
 
 add_library(${TARGET} MODULE ${SRCS})
 target_link_libraries(${TARGET}
-    Qt5::GuiPrivate
-    Qt5::Core
-    Qt5::Gui
-    Qt5::Widgets
-    Qt5::DBus
-    Qt5::X11Extras
-    KF5::WindowSystem
-    )
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::DBus
+    KF6::WindowSystem
+    PkgConfig::XCB
+)
 
-query_qmake(CMAKE_INSTALL_QTPLUGINDIR QT_INSTALL_PLUGINS)
-
-install(TARGETS ${TARGET} DESTINATION ${CMAKE_INSTALL_QTPLUGINDIR}/styles/)
+install(TARGETS ${TARGET} DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/styles/)

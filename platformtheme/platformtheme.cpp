@@ -20,6 +20,7 @@
 
 // Qt DBus
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 
 #include <KWindowSystem>
@@ -39,8 +40,6 @@ static bool isDBusGlobalMenuAvailable()
     static bool dbusGlobalMenuAvailable = checkDBusGlobalMenuAvailable();
     return dbusGlobalMenuAvailable;
 }
-
-extern void updateXdgIconSystemTheme();
 
 void onDarkModeChanged()
 {
@@ -186,7 +185,6 @@ void PlatformTheme::onFontChanged()
 void PlatformTheme::onIconThemeChanged()
 {
     QIconLoader::instance()->updateSystemTheme();
-    updateXdgIconSystemTheme();
 
     QEvent update(QEvent::UpdateRequest);
     for (QWindow *window : qGuiApp->allWindows()) {

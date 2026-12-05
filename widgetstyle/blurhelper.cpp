@@ -31,18 +31,19 @@
 
 #include "blurhelper.h"
 
-// KF5
+// KF6
 #include <KWindowEffects>
 
 // Qt
 #include <QWidget>
+#include <QWindow>
 #include <QScreen>
 #include <QRect>
 #include <QVariant>
 #include <QEvent>
 #include <QPainterPath>
 #include <QApplication>
-#include <QX11Info>
+#include <QGuiApplication>
 
 // XCB
 #include <xcb/xcb.h>
@@ -102,10 +103,14 @@ void BlurHelper::update(QWidget *widget) const
     if (!(widget->testAttribute(Qt::WA_WState_Created) || widget->internalWinId()))
         return;
 
+    QWindow *window = widget->windowHandle();
+    if (!window)
+        return;
+
     if (widget->mask().isEmpty()) {
-        KWindowEffects::enableBlurBehind(widget->winId(), true);
+        KWindowEffects::enableBlurBehind(window, true);
     } else {
-        KWindowEffects::enableBlurBehind(widget->winId(), true, widget->mask());
+        KWindowEffects::enableBlurBehind(window, true, widget->mask());
     }
 
     // force update
@@ -119,7 +124,8 @@ void BlurHelper::enableBlurBehind(QWidget *widget, bool enable, qreal windowRadi
     if (!widget)
         return;
 
-    xcb_connection_t *c = QX11Info::connection();
+    auto *x11App = qApp->nativeInterface<QNativeInterface::QX11Application>();
+    xcb_connection_t *c = x11App ? x11App->connection() : nullptr;
     if (!c)
         return;
 

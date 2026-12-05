@@ -21,7 +21,6 @@
 #include "x11integration.h"
 
 #include <QCoreApplication>
-#include <QX11Info>
 #include <QPlatformSurfaceEvent>
 #include <QGuiApplication>
 #include <QWindow>
@@ -34,6 +33,23 @@
 #include <KWindowEffects>
 
 #include <xcb/xcb.h>
+
+static xcb_connection_t *x11Connection()
+{
+    auto *x11App = qGuiApp ? qGuiApp->nativeInterface<QNativeInterface::QX11Application>() : nullptr;
+    return x11App ? x11App->connection() : nullptr;
+}
+
+static xcb_window_t x11RootWindow(xcb_connection_t *c)
+{
+    if (!c)
+        return 0;
+    const xcb_setup_t *setup = xcb_get_setup(c);
+    if (!setup)
+        return 0;
+    xcb_screen_iterator_t iter = xcb_setup_roots_iterator(setup);
+    return iter.rem ? iter.data->root : 0;
+}
 
 static const char s_schemePropertyName[] = "KDE_COLOR_SCHEME_PATH";
 static const QByteArray s_blurBehindPropertyName = QByteArrayLiteral("ENABLE_BLUR_BEHIND_HINT");
@@ -58,8 +74,10 @@ bool X11Integration::eventFilter(QObject *watched, QEvent *event)
     if (event->type() == QEvent::Show && watched->inherits("QShapedPixmapWindow")) {
         //static cast should be safe there
         QWindow *w = static_cast<QWindow *>(watched);
-        NETWinInfo info(QX11Info::connection(), w->winId(), QX11Info::appRootWindow(), NET::WMWindowType, NET::Properties2());
-        info.setWindowType(NET::DNDIcon);
+        if (xcb_connection_t *c = x11Connection()) {
+            NETWinInfo info(c, w->winId(), x11RootWindow(c), NET::WMWindowType, NET::Properties2());
+            info.setWindowType(NET::DNDIcon);
+        }
         // TODO: does this flash the xcb connection?
     }
 
@@ -103,13 +121,17 @@ void X11Integration::installDesktopFileName(QWindow *w)
     if (desktopFileName.endsWith(QLatin1String(".desktop"))) {
         desktopFileName.chop(8);
     }
-    NETWinInfo info(QX11Info::connection(), w->winId(), QX11Info::appRootWindow(), NET::Properties(), NET::Properties2());
-    info.setDesktopFileName(desktopFileName.toUtf8().constData());
+    if (xcb_connection_t *c = x11Connection()) {
+        NETWinInfo info(c, w->winId(), x11RootWindow(c), NET::Properties(), NET::Properties2());
+        info.setDesktopFileName(desktopFileName.toUtf8().constData());
+    }
 }
 
 void X11Integration::setWindowProperty(QWindow *window, const QByteArray &name, const QByteArray &value)
 {
-    auto *c = QX11Info::connection();
+    xcb_connection_t *c = x11Connection();
+    if (!c)
+        return;
 
     xcb_atom_t atom;
     auto it = m_atoms.find(name);

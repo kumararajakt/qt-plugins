@@ -3,7 +3,9 @@
 
 #include <qpa/qplatformtheme.h>
 #include "hintsettings.h"
+#ifdef CUTEFISH_ENABLE_STATUSNOTIFIER
 #include "systemtrayicon.h"
+#endif
 
 #include <QHash>
 #include <QKeySequence>
@@ -25,6 +27,7 @@ public:
 
     QPlatformMenuBar *createPlatformMenuBar() const override;
 
+#ifdef CUTEFISH_ENABLE_STATUSNOTIFIER
     QPlatformSystemTrayIcon *createPlatformSystemTrayIcon() const override {
         auto trayIcon = new SystemTrayIcon;
         if (trayIcon->isSystemTrayAvailable())
@@ -34,6 +37,7 @@ public:
             return nullptr;
         }
     }
+#endif
 
 private:
     void onFontChanged();

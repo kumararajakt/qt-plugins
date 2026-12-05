@@ -1,0 +1,47 @@
+# Maintainer: Cutefish OS Contributors
+pkgname=cutefish-qt6-plugins-git
+pkgver=r35.18b1f45
+pkgrel=1
+pkgdesc="CutefishOS Qt 6 widget style, Qt Quick Controls 2 style, and Kirigami 6 theme"
+arch=('x86_64' 'aarch64')
+url="https://github.com/cutefishos-ubuntu/qt-plugins"
+license=('GPL-3.0-or-later')
+depends=(
+    'qt6-base'
+    'qt6-declarative'
+    'kirigami'
+    'kwindowsystem'
+    'libxcb'
+    'xcb-util-wm'
+    'libx11'
+)
+makedepends=(
+    'cmake'
+    'ninja'
+    'extra-cmake-modules'
+    'git'
+)
+provides=('cutefish-qt6-plugins')
+conflicts=('cutefish-qt6-plugins')
+
+pkgver() {
+    cd "$startdir/.."
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    else
+        echo "0.1.0"
+    fi
+}
+
+build() {
+    cmake -B "$srcdir/build" -S "$startdir/.." -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_PLATFORMTHEME=OFF \
+        -Wno-dev
+    cmake --build "$srcdir/build"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}
