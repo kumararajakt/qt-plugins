@@ -57,6 +57,9 @@
 #include <qdrawutil.h>
 
 #include <QSettings>
+#include <QGuiApplication>
+#include <QStyleHints>
+#include <QStandardPaths>
 
 #include <cmath>
 
@@ -4445,12 +4448,24 @@ void BaseStyle::polish(QApplication* app)
 {
     QCommonStyle::polish(app);
 
-    app->setPalette(standardPalette());
+    // Do not clobber a dark palette already provided by the platform theme or the application.
+    const bool paletteIsDark = app->palette().color(QPalette::Window).lightnessF() < 0.5;
+    if (isDarkMode() && !paletteIsDark) {
+        app->setPalette(darkModePalette());
+    }
 
-    // if (QObject *obj = hintsSettings()) {
-    //     connect(obj, SIGNAL(systemFontChanged(QString)), this, SLOT(updateAppFont()));
-    //     connect(obj, SIGNAL(systemFontPointSizeChanged(qreal)), this, SLOT(updateAppFont()));
-    // }
+    if (auto *hints = QGuiApplication::styleHints(); hints && !app->property("_cutefish_scheme_connected").toBool()) {
+        app->setProperty("_cutefish_scheme_connected", true);
+        connect(hints, &QStyleHints::colorSchemeChanged, app, [this, app](Qt::ColorScheme) {
+            const bool dark = isDarkMode();
+            const bool palDark = app->palette().color(QPalette::Window).lightnessF() < 0.5;
+            if (dark && !palDark) {
+                app->setPalette(darkModePalette());
+            } else if (!dark && palDark) {
+                app->setPalette(lightModePalette());
+            }
+        });
+    }
 }
 
 void BaseStyle::unpolish(QApplication* app)
@@ -4524,8 +4539,22 @@ void BaseStyle::unpolish(QWidget *widget)
 
 bool BaseStyle::isDarkMode() const
 {
-    QSettings settings(QSettings::UserScope, "cutefishos", "theme");
-    return settings.value("DarkMode", false).toBool();
+    if (const auto *hints = QGuiApplication::styleHints()) {
+        const Qt::ColorScheme scheme = hints->colorScheme();
+        if (scheme == Qt::ColorScheme::Dark)
+            return true;
+        if (scheme == Qt::ColorScheme::Light)
+            return false;
+    }
+
+    QSettings newSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+                              + QStringLiteral("/cutefish/services.conf"),
+                          QSettings::IniFormat);
+    if (newSettings.contains(QStringLiteral("DarkMode")))
+        return newSettings.value(QStringLiteral("DarkMode"), false).toBool();
+
+    QSettings legacySettings(QSettings::UserScope, QStringLiteral("cutefishos"), QStringLiteral("theme"));
+    return legacySettings.value(QStringLiteral("DarkMode"), false).toBool();
 }
 
 QRect BaseStyle::subControlRect(ComplexControl control,
