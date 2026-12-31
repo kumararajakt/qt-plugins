@@ -1,29 +1,26 @@
-Source: cutefish-qt-plugins
-Section: devel
+Source: cutefish-qt6-styles
+Section: kde
 Priority: optional
-Maintainer: CutefishOS <support@cutefishos.com>
+Maintainer: CutefishOS Contributors <support@cutefishos.com>
 Build-Depends: cmake,
-               debhelper (>= 9),
+               debhelper-compat (= 13),
                extra-cmake-modules,
-               libqt5x11extras5-dev,
-               libkf5windowsystem-dev,
-               libqt5xdg-dev,
-               libdbusmenu-qt5-dev,
-               libxcb-shape0-dev,
-               libxcb-icccm4-dev,
+               libkf6windowsystem-dev,
+               libkirigami-dev,
                libxcb1-dev,
-               libxcb-ewmh-dev,
-               qtbase5-dev,
-               qtbase5-private-dev,
-               qtdeclarative5-dev,
-               qtquickcontrols2-5-dev,
-               qttools5-dev,
-               qttools5-dev-tools
-Standards-Version: 4.5.0
-Homepage: https://cutefishos.com
+               pkgconf,
+               qt6-base-dev,
+               qt6-declarative-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/kumararajakt/qt-plugins
 
-Package: cutefish-qt-plugins
+Package: cutefish-qt6-styles
 Architecture: any
 Depends: ${misc:Depends},
          ${shlibs:Depends}
-Description: CutefishOS Qt Plugins
+Recommends: qml6-module-qtquick-controls,
+            qml6-module-qtquick-templates
+Description: CutefishOS Qt 6 widget, QQC2 (QML), and Kirigami 6 styles
+ Provides the Cutefish Qt 6 QWidget style, Qt Quick Controls 2 (QML) style,
+ and KDE Kirigami 6 platform theme. Built without the platform theme plugin
+ so it can coexist cleanly with CutefishOS's cutefish-qt-plugins package.

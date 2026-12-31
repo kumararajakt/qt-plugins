@@ -1,0 +1,179 @@
+name: Build & Release Packages
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-debian:
+    name: Build Debian Package (Trixie)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEB_BUILD_OPTIONS: noddebs
+    steps:
+      - name: Install base tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates \
+            git \
+            build-essential \
+            debhelper \
+            dpkg-dev
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Debian build dependencies
+        run: |
+          apt-get build-dep -y .
+
+      - name: Update changelog version
+        shell: bash
+        run: |
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          if [[ "${RAW_VER}" =~ ^[0-9] ]]; then
+            PKG_VER="${RAW_VER}-1"
+          else
+            REV_COUNT="$(git rev-list --count HEAD)"
+            SHORT_SHA="$(git rev-parse --short HEAD)"
+            PKG_VER="0.1.0+git${REV_COUNT}.${SHORT_SHA}-1"
+          fi
+          DATE_RFC="$(date -R)"
+          cat > debian/changelog <<EOF
+          cutefish-qt6-styles (${PKG_VER}) unstable; urgency=medium
+
+            * Automated build for tag ${GITHUB_REF_NAME} (${GITHUB_SHA}).
+
+           -- CutefishOS Contributors <support@cutefishos.com>  ${DATE_RFC}
+          EOF
+
+      - name: Build Debian package
+        run: |
+          dpkg-buildpackage -us -uc -b -j"$(nproc)"
+          mkdir -p dist
+          cp ../*.deb dist/
+          ls -la dist/
+          dpkg-deb -c dist/*.deb
+
+      - name: Upload Debian artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-package
+          path: dist/*.deb
+          if-no-files-found: error
+
+  build-arch:
+    name: Build Arch Linux Package
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install git and build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git \
+            cmake \
+            ninja \
+            extra-cmake-modules \
+            qt6-base \
+            qt6-declarative \
+            kirigami \
+            kwindowsystem \
+            libxcb \
+            xcb-util-wm \
+            libx11
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build Arch Linux package
+        run: |
+          useradd -m builder
+          echo 'OPTIONS+=(!debug)' >> /etc/makepkg.conf
+          cp -a "${GITHUB_WORKSPACE}" /home/builder/repo
+          chown -R builder:builder /home/builder/repo
+
+          su - builder -c "cd /home/builder/repo/packaging && makepkg --noconfirm --nodeps"
+
+          mkdir -p dist
+          cp /home/builder/repo/packaging/*.pkg.tar.zst dist/
+          ls -la dist/
+
+      - name: Upload Arch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-package
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
+  release:
+    name: Create or Update Release
+    needs: [build-debian, build-arch]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum *.deb *.pkg.tar.zst > SHA256SUMS.txt
+          ls -la
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TITLE="Cutefish Qt 6 Styles ${TAG}"
+
+          NOTES=$(cat <<EOF
+          Automated package build for \`${TAG}\` (\`${GITHUB_SHA}\`).
+
+          ### Debian (Trixie / Cutefish OS)
+          \`\`\`sh
+          sudo apt install ./cutefish-qt6-styles_*.deb
+          \`\`\`
+
+          ### Arch Linux
+          \`\`\`sh
+          sudo pacman -U ./cutefish-qt6-plugins-git-*.pkg.tar.zst
+          \`\`\`
+          EOF
+          )
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            OLD_ASSETS="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+            while IFS= read -r asset; do
+              if [[ -n "${asset}" ]]; then
+                gh release delete-asset "${TAG}" "${asset}" --yes
+              fi
+            done <<< "${OLD_ASSETS}"
+
+            gh release edit "${TAG}" \
+              --title "${TITLE}" \
+              --notes "${NOTES}"
+            gh release upload "${TAG}" release-assets/* --clobber
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "${TITLE}" \
+              --notes "${NOTES}"
+          fi

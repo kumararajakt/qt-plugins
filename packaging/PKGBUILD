@@ -27,7 +27,13 @@ conflicts=('cutefish-qt6-plugins')
 pkgver() {
     cd "$startdir/.."
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+        local tag
+        tag=$(git describe --exact-match --tags 2>/dev/null || true)
+        if [[ -n "$tag" ]]; then
+            printf "%s" "${tag#v}" | tr '-/' '__'
+        else
+            printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+        fi
     else
         echo "0.1.0"
     fi
