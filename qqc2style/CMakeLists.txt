@@ -16,10 +16,10 @@ set_source_files_properties(CutefishTheme.qml PROPERTIES
 )
 
 qt_add_qml_module(CutefishStyle
-    URI "Cutefish"
+    URI "cutefish"
     VERSION 6.0
     PLUGIN_TARGET CutefishStyle
-    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Cutefish"
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/cutefish"
     IMPORTS
         QtQuick.Controls.Basic
     QML_FILES
@@ -65,13 +65,13 @@ target_link_libraries(CutefishStyle PRIVATE
 )
 
 install(TARGETS CutefishStyle
-    LIBRARY DESTINATION "${KDE_INSTALL_QMLDIR}/Cutefish"
-    RUNTIME DESTINATION "${KDE_INSTALL_QMLDIR}/Cutefish"
+    LIBRARY DESTINATION "${KDE_INSTALL_QMLDIR}/cutefish"
+    RUNTIME DESTINATION "${KDE_INSTALL_QMLDIR}/cutefish"
 )
 install(FILES
-    "${CMAKE_CURRENT_BINARY_DIR}/Cutefish/qmldir"
-    "${CMAKE_CURRENT_BINARY_DIR}/Cutefish/CutefishStyle.qmltypes"
-    DESTINATION "${KDE_INSTALL_QMLDIR}/Cutefish"
+    "${CMAKE_CURRENT_BINARY_DIR}/cutefish/qmldir"
+    "${CMAKE_CURRENT_BINARY_DIR}/cutefish/CutefishStyle.qmltypes"
+    DESTINATION "${KDE_INSTALL_QMLDIR}/cutefish"
 )
 install(FILES
     CutefishTheme.qml
@@ -104,5 +104,5 @@ install(FILES
     ToolBar.qml
     ToolButton.qml
     ToolTip.qml
-    DESTINATION "${KDE_INSTALL_QMLDIR}/Cutefish"
+    DESTINATION "${KDE_INSTALL_QMLDIR}/cutefish"
 )

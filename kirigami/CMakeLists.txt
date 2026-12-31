@@ -21,7 +21,7 @@ add_library(CutefishKirigami MODULE
 )
 
 set_target_properties(CutefishKirigami PROPERTIES
-    OUTPUT_NAME "Cutefish"
+    OUTPUT_NAME "cutefish"
     PREFIX ""
 )
 

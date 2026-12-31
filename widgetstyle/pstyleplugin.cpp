@@ -12,7 +12,7 @@ QStringList ProxyStylePlugin::keys() const
 
 QStyle *ProxyStylePlugin::create(const QString &key)
 {
-    if (key != QStringLiteral("cutefish")) {
+    if (key.compare(QStringLiteral("cutefish"), Qt::CaseInsensitive) != 0) {
         return nullptr;
     }
 
