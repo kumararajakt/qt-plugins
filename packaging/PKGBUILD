@@ -30,7 +30,7 @@ pkgver() {
         local tag
         tag=$(git describe --exact-match --tags 2>/dev/null || true)
         if [[ -n "$tag" ]]; then
-            printf "%s" "${tag#v}" | tr '-/' '__'
+            printf "%s" "${tag#v}" | tr '/-' '__'
         else
             printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
         fi

@@ -41,7 +41,7 @@ void CutefishPlatformTheme::syncFonts()
         small.setPixelSize(qMax(9, small.pixelSize() - 2));
     }
     setSmallFont(small);
-    setFixedWidthFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    trySetFixedWidthFont(this, QFontDatabase::systemFont(QFontDatabase::FixedFont), 0);
 }
 
 void CutefishPlatformTheme::syncColors()
@@ -117,5 +117,5 @@ void CutefishPlatformTheme::syncColors()
     setNeutralBackgroundColor(QColor(255, 149, 0, 36));
     setPositiveTextColor(QColor(dark ? QStringLiteral("#30D158") : QStringLiteral("#34C759")));
     setPositiveBackgroundColor(QColor(52, 199, 89, 36));
-    setFrameContrast(dark ? 0.14 : 0.10);
+    trySetFrameContrast(this, dark ? 0.14 : 0.10, 0);
 }
